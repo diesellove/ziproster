@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import binascii
+import codecs
 import json
 import os
 import re
@@ -14,7 +15,7 @@ import zipfile
 from pathlib import Path
 from typing import Iterable, Iterator, Optional, Sequence
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 
 def validate_name(name: str) -> None:
@@ -146,13 +147,17 @@ def read_zip(path: Path) -> set[str]:
 
 
 def read_manifest(path: Path) -> set[str]:
-    with path.open(encoding="utf-8-sig") as stream:
-        try:
-            entries = json.load(stream)
-        except RecursionError as error:
-            raise ValueError(
-                "expected a flat JSON array of paths in the manifest"
-            ) from error
+    data = path.read_bytes()
+    # Windows PowerShell 5.1 writes UTF-16LE with a BOM when redirecting stdout.
+    encoding = "utf-8-sig"
+    if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        encoding = "utf-16"
+    try:
+        entries = json.loads(data.decode(encoding))
+    except RecursionError as error:
+        raise ValueError(
+            "expected a flat JSON array of paths in the manifest"
+        ) from error
     if not isinstance(entries, list):
         raise ValueError("expected a JSON array of relative paths in the manifest")
     return leaves(entries, manifest=True)

@@ -1,4 +1,5 @@
 import binascii
+import codecs
 import json
 import os
 import stat
@@ -271,6 +272,22 @@ class ZipRosterTests(unittest.TestCase):
         path = self.work / "bom.json"
         path.write_text(result.stdout, encoding="utf-8-sig")
         self.assertEqual(ziproster.read_manifest(path), {"a", "b"})
+
+    def test_check_reads_snapshot_redirected_to_utf16_with_a_bom(self):
+        archive = self.archive("说明.txt", "docs/")
+        snapshot = self.cli("snapshot", archive)
+        self.assertEqual(snapshot.returncode, 0, snapshot.stderr)
+        manifest = self.work / "redirected.json"
+        text = snapshot.stdout.replace("\n", "\r\n")
+        for encoding, bom in (
+            ("utf-16-le", codecs.BOM_UTF16_LE),
+            ("utf-16-be", codecs.BOM_UTF16_BE),
+        ):
+            with self.subTest(encoding=encoding):
+                manifest.write_bytes(bom + text.encode(encoding))
+                checked = self.cli("check", archive, manifest, "--json")
+                self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+                self.assertEqual(json.loads(checked.stdout)["archive_count"], 2)
 
     def test_checks_read_only_the_table_of_contents(self):
         archive = self.archive("program.bin")

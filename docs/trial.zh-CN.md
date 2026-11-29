@@ -6,10 +6,10 @@
 
 ## 准备这次要发的文件清单
 
-下载并解压 `ziproster-0.1.1.zip`。同一发布页的 `ziproster-0.1.1.zip.sha256` 提供了 SHA-256 校验值。需要 Python 3.9 或更高版本。把旧包和候选包分别命名为 `previous.zip` 和 `candidate.zip`，与解压出来的 `ziproster-0.1.1` 文件夹放在同一目录，再在该目录打开 PowerShell。也可以直接把命令里的文件名换成你自己的。[ZipRoster 0.1.1 发布页](https://github.com/diesellove/ziproster/releases/tag/v0.1.1)
+下载并解压 `ziproster-0.1.2.zip`。同一发布页的 `ziproster-0.1.2.zip.sha256` 提供了 SHA-256 校验值。需要 Python 3.9 或更高版本。把旧包和候选包分别命名为 `previous.zip` 和 `candidate.zip`，与解压出来的 `ziproster-0.1.2` 文件夹放在同一目录，再在该目录打开 PowerShell。也可以直接把命令里的文件名换成你自己的。[ZipRoster 0.1.2 发布页](https://github.com/diesellove/ziproster/releases/tag/v0.1.2)
 
 ```powershell
-python .\ziproster-0.1.1\ziproster.py snapshot previous.zip -o release-files.json
+python .\ziproster-0.1.2\ziproster.py snapshot previous.zip -o release-files.json
 ```
 
 打开生成的 JSON，根据本次发布计划把要加、要删或要改名的路径写进去。已有同名清单时，给新文件另取一个名字。首次发布可以用事先审核过的暂存目录作为 `snapshot` 的输入。
@@ -17,7 +17,7 @@ python .\ziproster-0.1.1\ziproster.py snapshot previous.zip -o release-files.jso
 ## 检查候选包
 
 ```powershell
-python .\ziproster-0.1.1\ziproster.py check candidate.zip release-files.json --json
+python .\ziproster-0.1.2\ziproster.py check candidate.zip release-files.json --json
 $LASTEXITCODE
 ```
 

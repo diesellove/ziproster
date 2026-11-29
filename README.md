@@ -52,7 +52,7 @@ If you ship a Windows ZIP, try ZipRoster on your next candidate and tell us whet
 
 ### Manifest format
 
-A manifest is a UTF-8 JSON array of case-sensitive paths. Use `/` between path components and include any dotfiles you ship. List empty directories with a trailing slash. For other directories, list their contents. Entry order and timestamps do not affect the result.
+A manifest is a JSON array of case-sensitive paths. ZipRoster writes UTF-8 and also reads UTF-16 manifests with a BOM, such as files saved with `>` in Windows PowerShell 5.1. Use `/` between path components and include any dotfiles you ship. List empty directories with a trailing slash. For other directories, list their contents. Entry order and timestamps do not affect the result.
 
 ZipRoster reads the ZIP's central directory. Changing a file's contents while keeping its name will still give a match.
 

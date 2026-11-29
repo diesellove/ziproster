@@ -6,10 +6,10 @@ Pick two ZIPs of the same edition and architecture. Use a previous release whose
 
 ## Prepare a file list
 
-Download and extract `ziproster-0.1.1.zip`. The release page has its SHA-256 checksum in `ziproster-0.1.1.zip.sha256`. You'll need Python 3.9 or newer. Put `previous.zip` and `candidate.zip` next to the extracted `ziproster-0.1.1` folder, and open PowerShell in that directory. [ZipRoster 0.1.1 release](https://github.com/diesellove/ziproster/releases/tag/v0.1.1)
+Download and extract `ziproster-0.1.2.zip`. The release page has its SHA-256 checksum in `ziproster-0.1.2.zip.sha256`. You'll need Python 3.9 or newer. Put `previous.zip` and `candidate.zip` next to the extracted `ziproster-0.1.2` folder, and open PowerShell in that directory. [ZipRoster 0.1.2 release](https://github.com/diesellove/ziproster/releases/tag/v0.1.2)
 
 ```powershell
-python .\ziproster-0.1.1\ziproster.py snapshot previous.zip -o release-files.json
+python .\ziproster-0.1.2\ziproster.py snapshot previous.zip -o release-files.json
 ```
 
 Edit the JSON list to reflect the files you plan to add, remove, or rename in this release. Use a new output filename if a manifest already exists. For a first release, you can use a separate, reviewed staging directory as the input to `snapshot`.
@@ -17,7 +17,7 @@ Edit the JSON list to reflect the files you plan to add, remove, or rename in th
 ## Check the candidate
 
 ```powershell
-python .\ziproster-0.1.1\ziproster.py check candidate.zip release-files.json --json
+python .\ziproster-0.1.2\ziproster.py check candidate.zip release-files.json --json
 $LASTEXITCODE
 ```
 
