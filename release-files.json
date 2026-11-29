@@ -1,0 +1,12 @@
+[
+  ".github/workflows/test.yml",
+  ".gitignore",
+  "LICENSE",
+  "README.md",
+  "README.zh-CN.md",
+  "examples/docs-files.json",
+  "pyproject.toml",
+  "release-files.json",
+  "tests/test_ziproster.py",
+  "ziproster.py"
+]

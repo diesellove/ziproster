@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ziproster"
+dynamic = ["version"]
+description = "Check a release ZIP against a reviewed file manifest."
+readme = "README.md"
+requires-python = ">=3.9"
+license = {file = "LICENSE"}
+dependencies = []
+
+[project.scripts]
+ziproster = "ziproster:main"
+
+[tool.setuptools]
+py-modules = ["ziproster"]
+
+[tool.setuptools.dynamic]
+version = {attr = "ziproster.__version__"}
