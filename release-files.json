@@ -1,5 +1,6 @@
 [
   ".github/ISSUE_TEMPLATE/release-trial.md",
+  ".github/workflows/release.yml",
   ".github/workflows/test.yml",
   ".gitignore",
   "LICENSE",

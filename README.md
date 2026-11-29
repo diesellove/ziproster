@@ -70,4 +70,6 @@ ZipRoster reads the ZIP's central directory. Changing a file's contents while ke
 
 Run `python -m unittest discover -s tests -v`. CI checks the ZIP produced by `git archive` against the [release manifest](release-files.json). Include manifest changes in the pull request that adds or removes files. To report a bug, include the command and a small ZIP that reproduces it. Made-up filenames are fine.
 
+To prepare a release, push a tag that matches the CLI version and run [Release ZIP](https://github.com/diesellove/ziproster/actions/workflows/release.yml) from the default branch with that tag. The default run checks the tagged manifest and saves the ZIP and its SHA-256 checksum as workflow artifacts. Its summary links to the manifest and records the ZIP digest. Enable **publish** for a new release to upload the checked files from that run to GitHub Releases.
+
 Released under the [MIT License](LICENSE).

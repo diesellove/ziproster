@@ -1,0 +1,135 @@
+name: Release ZIP
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing version tag (e.g. v0.1.1)
+        required: true
+        type: string
+      publish:
+        description: Create a GitHub Release with the checked ZIP and checksum
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-zip-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    outputs:
+      artifact_id: ${{ steps.artifact.outputs.artifact-id }}
+      commit: ${{ steps.package.outputs.commit }}
+      sha256: ${{ steps.package.outputs.sha256 }}
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - name: Validate release input
+        shell: bash
+        env:
+          PUBLISH: ${{ inputs.publish }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Use a version tag in the form vMAJOR.MINOR.PATCH." >&2
+            exit 1
+          fi
+          if [[ "$PUBLISH" == true && "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]]; then
+            echo "Run the publish workflow from the default branch." >&2
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.release_tag }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.9"
+      - name: Test the tagged code
+        run: python -m unittest discover -s tests -q
+      - name: Build and check the release ZIP
+        id: package
+        shell: bash
+        run: |
+          version="${RELEASE_TAG#v}"
+          if [[ "$(python ziproster.py --version)" != "ziproster $version" ]]; then
+            echo "The checked-out ZipRoster version must match $RELEASE_TAG." >&2
+            exit 1
+          fi
+          commit="$(git rev-parse HEAD)"
+          base="ziproster-$version"
+          output="$RUNNER_TEMP/ziproster-release"
+          zip="$output/$base.zip"
+          report="$RUNNER_TEMP/ziproster-check.json"
+          mkdir -p "$output"
+          git archive --format=zip --prefix="$base/" --output="$zip" "$commit"
+          if ! python ziproster.py check "$zip" release-files.json --root "$base" --json > "$report"; then
+            cat "$report"
+            exit 1
+          fi
+          cat "$report"
+          digest="$(sha256sum "$zip")"
+          digest="${digest%% *}"
+          printf '%s  %s\n' "$digest" "$base.zip" > "$zip.sha256"
+          printf 'commit=%s\nsha256=%s\n' "$commit" "$digest" >> "$GITHUB_OUTPUT"
+          entries="$(python -c 'import json, sys; print(json.load(sys.stdin)["archive_count"])' < "$report")"
+          {
+            printf '### ZipRoster %s\n\n' "$RELEASE_TAG"
+            printf -- '- Source commit: `%s`\n' "$commit"
+            printf -- '- Manifest: [release-files.json](%s/%s/blob/%s/release-files.json)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$commit"
+            printf -- '- Check: %s paths matched\n' "$entries"
+            printf -- '- %s SHA-256: `%s`\n' "$base.zip" "$digest"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: artifact
+        with:
+          name: release-zip-${{ inputs.release_tag }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ziproster-release/
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    if: ${{ inputs.publish }}
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact_id }}
+      - name: Verify and upload the checked assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          CHECKED_COMMIT: ${{ needs.package.outputs.commit }}
+          CHECKED_SHA256: ${{ needs.package.outputs.sha256 }}
+        run: |
+          zip="ziproster-${RELEASE_TAG#v}.zip"
+          test "$(cat "$zip.sha256")" = "$CHECKED_SHA256  $zip"
+          sha256sum --check --strict "$zip.sha256"
+
+          tag_ref="refs/tags/$RELEASE_TAG"
+          refs="$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$tag_ref" "${tag_ref}^{}")"
+          # Prefer the peeled commit for an annotated tag.
+          current_commit="$(awk -v tag="$tag_ref" '$2 == tag { direct = $1 } $2 == (tag "^{}") { peeled = $1 }
+            END { print (peeled == "" ? direct : peeled) }' <<< "$refs")"
+          if [[ "$current_commit" != "$CHECKED_COMMIT" ]]; then
+            echo "The tag no longer points to the checked commit." >&2
+            exit 1
+          fi
+          release_tags="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')"
+          if grep -Fxq -- "$RELEASE_TAG" <<< "$release_tags"; then
+            echo "A release or draft already exists for $RELEASE_TAG." >&2
+            exit 1
+          fi
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          gh release create "$RELEASE_TAG" "$zip" "$zip.sha256" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            --notes "The [release workflow]($run_url) checked this ZIP against the tagged manifest before uploading it."

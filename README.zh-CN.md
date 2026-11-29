@@ -68,4 +68,6 @@ ZipRoster 只读 ZIP 的目录索引。即使文件内容变了，只要路径�
 
 用 `python -m unittest discover -s tests -v` 跑测试。CI 会把 `git archive` 生成的 ZIP 与[发行清单](release-files.json)核对。增删发行文件时，在同一个 PR 里更新清单。反馈问题时，请附上运行命令和能复现问题的小 ZIP，文件名可以换成虚构的名称。
 
+准备发行时，先推送与工具版本一致的标签。然后从默认分支运行 [Release ZIP](https://github.com/diesellove/ziproster/actions/workflows/release.yml)，填写该标签。默认运行会用标签里的清单检查 ZIP，将 ZIP 和 SHA-256 校验文件保存为工作流产物，并在运行摘要里记录清单链接和校验值。正式发新版本时勾选 **publish**，工作流就会把本次检查过的两份文件上传到 GitHub Releases。
+
 本项目采用 [MIT 许可证](LICENSE)。
