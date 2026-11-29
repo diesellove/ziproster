@@ -30,6 +30,8 @@ python ziproster.py check demo.zip examples/docs-files.json
 
 我们用四个 Notepad++ 官方便携 ZIP 检查了覆盖升级时可能替换用户设置的文件。你可以用一条命令复现六次比较。[Notepad++ 便携版自测案例](examples/notepad-plus-plus/README.zh-CN.md)
 
+如果你也发布 Windows ZIP，可以用自己的下一份候选包试一次，看看结果能否帮你确认打包内容。[自助试用和反馈](docs/trial.zh-CN.md)
+
 ## 用在自己的项目
 
 1. 把计划交付的文件放进 `staging` 目录，从该目录生成清单草稿，输出到目录外。

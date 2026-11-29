@@ -1,10 +1,13 @@
 [
+  ".github/ISSUE_TEMPLATE/release-trial.md",
   ".github/workflows/test.yml",
   ".gitignore",
   "LICENSE",
   "MANIFEST.in",
   "README.md",
   "README.zh-CN.md",
+  "docs/trial.md",
+  "docs/trial.zh-CN.md",
   "examples/docs-files.json",
   "examples/notepad-plus-plus/README.md",
   "examples/notepad-plus-plus/README.zh-CN.md",
