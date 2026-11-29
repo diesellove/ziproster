@@ -1,5 +1,13 @@
 name: Test
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Published release tag (e.g. v0.1.1)"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -8,17 +16,35 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        python: ["3.9", "3.14"]
+        include:
+          # Python 3.9 has a build for Ubuntu 24.04 but not 26.04.
+          - {os: ubuntu-24.04, python: "3.9"}
+          - {os: windows-latest, python: "3.9"}
+          - {os: ubuntu-latest, python: "3.14"}
+          - {os: windows-latest, python: "3.14"}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests -v
       - run: git archive --format=zip --prefix=ziproster-ci/ --output=candidate.zip HEAD
       - run: python ziproster.py check candidate.zip release-files.json --root ziproster-ci
+      - name: Verify the published ZIP and checksum
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          base="ziproster-${RELEASE_TAG#v}"
+          gh release download --repo "$GITHUB_REPOSITORY" --dir published \
+            --pattern "$base.zip" --pattern "$base.zip.sha256" -- "$RELEASE_TAG"
+          (cd published && sha256sum --check "$base.zip.sha256")
+          python ziproster.py check "published/$base.zip" release-files.json --root "$base"
       - name: Run the quickstart from the Python source distribution
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.14'
         shell: bash
