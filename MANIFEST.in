@@ -1,3 +1,6 @@
 include README.zh-CN.md release-files.json
 include examples/docs-files.json
+include examples/notepad-plus-plus/README.md examples/notepad-plus-plus/README.zh-CN.md
+include examples/notepad-plus-plus/inputs.json examples/notepad-plus-plus/recorded-results.json
+include examples/notepad-plus-plus/replay.py
 include tests/test_ziproster.py

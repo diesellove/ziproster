@@ -1,0 +1,120 @@
+{
+  "runs": {
+    "march_unedited_baseline": {
+      "manifest": "baseline-8.9.2.json",
+      "candidate": "8.9.3",
+      "exit_code": 1,
+      "status": "different",
+      "expected_count": 221,
+      "archive_count": 220,
+      "unexpected": [
+        "autoCompletion/d.xml",
+        "disableNppAutoUpdate.xml",
+        "functionList/d.xml"
+      ],
+      "missing": [
+        "config.xml",
+        "contextMenu.xml",
+        "nppLogNulContentCorruptionIssue.xml",
+        "shortcuts.xml"
+      ]
+    },
+    "march_policy_on_earlier_release": {
+      "manifest": "expected-8.9.3.json",
+      "candidate": "8.9.2",
+      "exit_code": 1,
+      "status": "different",
+      "expected_count": 219,
+      "archive_count": 221,
+      "unexpected": [
+        "config.xml",
+        "contextMenu.xml",
+        "shortcuts.xml"
+      ],
+      "missing": [
+        "disableNppAutoUpdate.xml"
+      ]
+    },
+    "march_policy_on_new_release": {
+      "manifest": "expected-8.9.3.json",
+      "candidate": "8.9.3",
+      "exit_code": 1,
+      "status": "different",
+      "expected_count": 219,
+      "archive_count": 220,
+      "unexpected": [
+        "autoCompletion/d.xml",
+        "functionList/d.xml"
+      ],
+      "missing": [
+        "nppLogNulContentCorruptionIssue.xml"
+      ]
+    },
+    "november_patch": {
+      "manifest": "baseline-8.9.9.json",
+      "candidate": "8.9.9.1",
+      "exit_code": 1,
+      "status": "different",
+      "expected_count": 221,
+      "archive_count": 222,
+      "unexpected": [
+        "localization/lao.xml"
+      ],
+      "missing": []
+    },
+    "march_after_review": {
+      "manifest": "reviewed-8.9.3.json",
+      "candidate": "8.9.3",
+      "exit_code": 0,
+      "status": "match",
+      "expected_count": 220,
+      "archive_count": 220,
+      "unexpected": [],
+      "missing": []
+    },
+    "november_after_review": {
+      "manifest": "reviewed-8.9.9.1.json",
+      "candidate": "8.9.9.1",
+      "exit_code": 0,
+      "status": "match",
+      "expected_count": 222,
+      "archive_count": 222,
+      "unexpected": [],
+      "missing": []
+    }
+  },
+  "observed_config_entries": {
+    "8.9.2": [
+      "config.xml",
+      "contextMenu.xml",
+      "shortcuts.xml"
+    ],
+    "8.9.3": [
+      "disableNppAutoUpdate.xml"
+    ],
+    "8.9.9": [
+      "disableNppAutoUpdate.xml"
+    ],
+    "8.9.9.1": [
+      "disableNppAutoUpdate.xml"
+    ]
+  },
+  "disposable_xml_overlay": {
+    "8.9.2": {
+      "replaced": [
+        "config.xml",
+        "contextMenu.xml",
+        "shortcuts.xml"
+      ],
+      "preserved": []
+    },
+    "8.9.3": {
+      "replaced": [],
+      "preserved": [
+        "config.xml",
+        "contextMenu.xml",
+        "shortcuts.xml"
+      ]
+    }
+  }
+}

@@ -28,6 +28,8 @@ python -m zipfile -c demo.zip README.md LICENSE
 python ziproster.py check demo.zip examples/docs-files.json
 ```
 
+For a real release example, we checked which files could overwrite settings during a Notepad++ portable upgrade. You can reproduce the six comparisons with one command. [Notepad++ portable ZIP case study](examples/notepad-plus-plus/README.md)
+
 ## Check your own release
 
 1. Collect the files you intend to ship in `staging`. Save the draft manifest outside that directory.
