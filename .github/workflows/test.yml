@@ -19,3 +19,16 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: git archive --format=zip --prefix=ziproster-ci/ --output=candidate.zip HEAD
       - run: python ziproster.py check candidate.zip release-files.json --root ziproster-ci
+      - name: Run the quickstart from the Python source distribution
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.14'
+        shell: bash
+        run: |
+          python -m pip install build
+          python -m build --sdist
+          mkdir unpacked
+          tar -xzf dist/*.tar.gz -C unpacked
+          cd unpacked/ziproster-*/
+          test -s README.zh-CN.md
+          test -s release-files.json
+          python -m zipfile -c demo.zip README.md LICENSE
+          python ziproster.py check demo.zip examples/docs-files.json

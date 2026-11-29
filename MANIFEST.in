@@ -1,0 +1,3 @@
+include README.zh-CN.md release-files.json
+include examples/docs-files.json
+include tests/test_ziproster.py

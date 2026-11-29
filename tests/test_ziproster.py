@@ -1,6 +1,8 @@
+import binascii
 import json
 import os
 import stat
+import struct
 import subprocess
 import sys
 import tempfile
@@ -52,33 +54,58 @@ class ZipRosterTests(unittest.TestCase):
         manifest = self.work / "files.json"
         saved = self.cli("snapshot", stage, "-o", manifest)
         self.assertEqual(saved.returncode, 0, saved.stderr)
-        self.assertEqual(json.loads(manifest.read_text(encoding="utf-8")),
-                         ["LICENSE", "cache/", "docs/说明.md"])
+        self.assertEqual(
+            json.loads(manifest.read_text(encoding="utf-8")),
+            ["LICENSE", "cache/", "docs/说明.md"],
+        )
 
-        archive = self.archive("v2/docs/说明.md", "v2/", "v2/cache/", "v2/LICENSE", "v2/docs/")
+        archive = self.archive(
+            "v2/docs/说明.md", "v2/", "v2/cache/", "v2/LICENSE", "v2/docs/"
+        )
         result = self.cli("check", archive, manifest, "--root", "v2", "--json")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(json.loads(result.stdout), {
-            "status": "match", "expected_count": 3, "archive_count": 3,
-            "unexpected": [], "missing": [],
-        })
+        self.assertEqual(
+            json.loads(result.stdout),
+            {
+                "status": "match",
+                "expected_count": 3,
+                "archive_count": 3,
+                "unexpected": [],
+                "missing": [],
+            },
+        )
 
     def test_full_paths_report_siblings_outside_wrapper_and_missing_files(self):
         archive = self.archive("app-2/README", "debug/session.json", "app-2/log.txt")
-        result = self.cli("check", archive, self.manifest(["README", "LICENSE"]),
-                          "--root", "app-2", "--json")
+        result = self.cli(
+            "check",
+            archive,
+            self.manifest(["README", "LICENSE"]),
+            "--root",
+            "app-2",
+            "--json",
+        )
         self.assertEqual(result.returncode, 1)
-        self.assertEqual(json.loads(result.stdout), {
-            "status": "different", "archive_count": 3, "expected_count": 2,
-            "unexpected": ["app-2/log.txt", "debug/session.json"],
-            "missing": ["app-2/LICENSE"],
-        })
+        self.assertEqual(
+            json.loads(result.stdout),
+            {
+                "status": "different",
+                "archive_count": 3,
+                "expected_count": 2,
+                "unexpected": ["app-2/log.txt", "debug/session.json"],
+                "missing": ["app-2/LICENSE"],
+            },
+        )
 
     def test_snapshot_strips_only_an_explicit_wrapper(self):
         archive = self.archive("v1/docs/intro", "v1/LICENSE")
-        self.assertEqual(ziproster.snapshot(archive, ""), ["v1/LICENSE", "v1/docs/intro"])
+        self.assertEqual(
+            ziproster.snapshot(archive, ""), ["v1/LICENSE", "v1/docs/intro"]
+        )
         self.assertEqual(ziproster.snapshot(archive, "v1/"), ["LICENSE", "docs/intro"])
-        result = self.cli("snapshot", self.archive("v1/README", "sibling.txt"), "--root", "v1")
+        result = self.cli(
+            "snapshot", self.archive("v1/README", "sibling.txt"), "--root", "v1"
+        )
         self.assertEqual(result.returncode, 2)
         self.assertIn("sibling.txt", result.stderr)
         self.assertEqual(result.stdout, "")
@@ -91,6 +118,40 @@ class ZipRosterTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertEqual(manifest.read_bytes(), before)
 
+    def test_snapshot_output_must_be_outside_source(self):
+        stage = self.work / "staging"
+        (stage / "docs").mkdir(parents=True)
+        output = stage / "docs" / "manifest.json"
+        result = self.cli("snapshot", stage, "-o", output)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("outside", result.stderr)
+        self.assertFalse(output.exists())
+
+    def test_unwrapping_must_produce_a_readable_manifest(self):
+        archive = self.archive("bundle/A:notes")
+        output = self.work / "manifest.json"
+        result = self.cli("snapshot", archive, "--root", "bundle", "-o", output)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("A:notes", result.stderr)
+        self.assertFalse(output.exists())
+
+    def test_infozip_unicode_name_uses_the_header_checksum(self):
+        for original, expected in (
+            (b"resume.txt", "résumé.txt"),
+            (b"old.txt", "resume.txt"),
+        ):
+            with self.subTest(original=original):
+                member = zipfile.ZipInfo("resume.txt")
+                data = (
+                    struct.pack("<BI", 1, binascii.crc32(original))
+                    + "résumé.txt".encode()
+                )
+                member.extra = struct.pack("<HH", 0x7075, len(data)) + data
+                archive = self.archive(member)
+                self.assertEqual(ziproster.snapshot(archive, ""), [expected])
+                report = ziproster.check(archive, self.manifest([expected]), "")
+                self.assertEqual(report["status"], "match")
+
     def test_duplicate_members_are_input_errors(self):
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", message="Duplicate name")
@@ -102,30 +163,50 @@ class ZipRosterTests(unittest.TestCase):
         self.assertIn("duplicate", report["message"])
 
     def test_invalid_manifests_are_rejected(self):
-        for entries in ({"files": []}, [4], ["a", "a"], ["dir/", "dir/file"],
-                        ["file", "file/sub"], ["a//b"], ["./a"], ["/"], ["C:/folder"],
-                        ["a\\b"], ["line\nfeed"]):
+        for entries in (
+            {"files": []},
+            [4],
+            ["a", "a"],
+            ["dir/", "dir/file"],
+            ["file", "file/sub"],
+            ["a//b"],
+            ["./a"],
+            ["/"],
+            ["C:/folder"],
+            ["a\\b"],
+            ["line\nfeed"],
+        ):
             with self.subTest(entries=entries):
                 with self.assertRaises(ValueError):
                     ziproster.read_manifest(self.manifest(entries))
 
     def test_case_changes_and_empty_directories_are_visible(self):
-        result = ziproster.check(self.archive("readme", "cache/data", "other/"),
-                                 self.manifest(["README", "cache/"]), "")
+        result = ziproster.check(
+            self.archive("readme", "cache/data", "other/"),
+            self.manifest(["README", "cache/"]),
+            "",
+        )
         self.assertEqual(result["unexpected"], ["cache/data", "other/", "readme"])
         self.assertEqual(result["missing"], ["README", "cache/"])
 
     def test_empty_release_requires_wrapper_when_requested(self):
         manifest = self.manifest([])
-        self.assertEqual(ziproster.check(self.archive(), manifest, "")["status"], "match")
-        self.assertEqual(ziproster.check(self.archive(), manifest, "v1/")["missing"], ["v1/"])
+        self.assertEqual(
+            ziproster.check(self.archive(), manifest, "")["status"], "match"
+        )
+        self.assertEqual(
+            ziproster.check(self.archive(), manifest, "v1/")["missing"], ["v1/"]
+        )
         archive = self.archive("v1/")
         self.assertEqual(ziproster.check(archive, manifest, "v1/")["status"], "match")
         self.assertEqual(ziproster.snapshot(archive, "v1/"), [])
 
     def test_zip_type_conflicts_report_errors(self):
         for names in (("file", "file/"), ("file", "file/child")):
-            with self.subTest(names=names), self.assertRaisesRegex(ValueError, "file and a directory"):
+            with (
+                self.subTest(names=names),
+                self.assertRaisesRegex(ValueError, "file and a directory"),
+            ):
                 ziproster.read_zip(self.archive(*names))
         member = zipfile.ZipInfo("link")
         member.create_system = 3
@@ -151,13 +232,14 @@ class ZipRosterTests(unittest.TestCase):
         except OSError as error:
             if os.name != "nt" or getattr(error, "winerror", None) != 1314:
                 raise
-            # CPython's native junction helper also works without Windows symlink privileges.
+            # A junction exercises the same check without symlink privileges.
             import _winapi
+
             _winapi.CreateJunction(str(target), str(link))
         with self.assertRaises(ValueError):
             ziproster.snapshot(stage, "")
 
-    def test_json_input_errors_and_legacy_terminal_encoding(self):
+    def test_json_reports_unreadable_inputs(self):
         archive = self.archive("说明.txt")
         missing = self.work / "missing.json"
         result = self.cli("check", archive, missing, "--json")
@@ -168,9 +250,19 @@ class ZipRosterTests(unittest.TestCase):
         result = self.cli("check", damaged, self.manifest([]), "--json")
         self.assertEqual(result.returncode, 2)
         self.assertEqual(json.loads(result.stdout)["status"], "error")
+
+    def test_text_diff_on_an_ascii_terminal(self):
+        archive = self.archive("说明.txt")
         result = self.cli("check", archive, self.manifest([]), encoding="ascii")
         self.assertEqual(result.returncode, 1)
         self.assertIn("unexpected", result.stdout)
+
+    def test_one_report_line_per_name(self):
+        archive = self.archive("line\u2028break.txt")
+        result = self.cli("check", archive, self.manifest([]))
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(len(result.stdout.splitlines()), 2)
+        self.assertIn(r"\u2028", result.stdout)
 
     def test_snapshot_stdout_is_valid_json_and_manifest_accepts_utf8_bom(self):
         result = self.cli("snapshot", self.archive("b", "a"))
@@ -182,7 +274,9 @@ class ZipRosterTests(unittest.TestCase):
 
     def test_checks_read_only_the_table_of_contents(self):
         archive = self.archive("program.bin")
-        with patch.object(zipfile.ZipFile, "open", side_effect=AssertionError("read payload")):
+        with patch.object(
+            zipfile.ZipFile, "open", side_effect=AssertionError("read payload")
+        ):
             result = ziproster.check(archive, self.manifest(["program.bin"]), "")
         self.assertEqual(result["status"], "match")
 

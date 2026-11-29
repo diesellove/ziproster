@@ -2,13 +2,13 @@
 
 [中文说明](README.zh-CN.md)
 
-Check which files you are about to ship in a ZIP. A release script can pick up a local report that Git ignores, or drop a license when copying files into a staging directory. ZipRoster compares the finished ZIP with an exact list of paths you reviewed. It reports every extra and missing entry and gives CI a failing exit code when the lists differ.
+ZipRoster checks a release ZIP against a list of filenames. Run it after packaging to catch a missing license or a debug report that slipped into the release.
 
-Run `python ziproster.py --help` from the source directory with Python 3.9 or later. The script uses only the standard library. To install the `ziproster` command in an active Python environment, run `python -m pip install .`.
+With Python 3.9 or later, run `python ziproster.py --help` from the source directory. The script uses only the standard library. For a `ziproster` command you can use from any directory, run `python -m pip install .` in your Python environment.
 
 ## Try it
 
-The example manifest contains two names, `LICENSE` and `README.md`. From the source directory, build a disposable ZIP with one file swapped.
+The example manifest lists `LICENSE` and `README.md`. This ZIP contains `pyproject.toml` in place of the license.
 
 ```sh
 python -m zipfile -c demo.zip README.md pyproject.toml
@@ -21,7 +21,7 @@ DIFFERENT  2 in ZIP, 2 expected
   missing  "LICENSE"
 ```
 
-Rebuild the same ZIP with the intended files. The check now exits successfully.
+Put the license back and rerun the check.
 
 ```sh
 python -m zipfile -c demo.zip README.md LICENSE
@@ -30,13 +30,13 @@ python ziproster.py check demo.zip examples/docs-files.json
 
 ## Check your own release
 
-1. Prepare a directory containing the files you intend to ship. Generate a draft manifest outside that directory.
+1. Collect the files you intend to ship in `staging`. Save the draft manifest outside that directory.
 
    ```sh
    python ziproster.py snapshot staging -o release-files.next.json
    ```
 
-2. Read the list, remove unintended paths, and commit the reviewed list as `release-files.json` in your source repository. Include generated binaries if you ship them. You can also start from a previously reviewed ZIP with `snapshot previous.zip`. The `-o` option creates a new file and preserves an existing one.
+2. Check the paths, including any generated binaries, and commit the list as `release-files.json`. You can also draft the list from a known-good ZIP with `snapshot previous.zip`. Supply a new filename to `-o` each time.
 
 3. After packaging, check the candidate against the manifest from your repository.
 
@@ -44,13 +44,13 @@ python ziproster.py check demo.zip examples/docs-files.json
    python ziproster.py check dist/product-2.0.zip release-files.json --root product-2.0 --json
    ```
 
-   Use `--root` when the ZIP has one wrapper directory. The manifest stays the same across wrapper version changes. Entries alongside the wrapper still appear in the report. For a ZIP with files directly at its top level, omit the option. When taking a snapshot of a wrapped ZIP, use the same option with that archive's wrapper name.
+   Here the ZIP stores its files under `product-2.0/`. For the next release, change `--root` to the new directory name. A file alongside that directory will still be reported. Omit `--root` for a flat ZIP. The same option strips the outer directory when taking a snapshot.
 
 ### Manifest format
 
-A manifest is a UTF-8 JSON array of exact, case-sensitive paths, separated with `/`. Dotfiles count. A trailing slash records an intentionally empty directory. Nonempty parent directories are inferred, so ZIP writers can omit their directory records. File order and timestamps do not affect the comparison.
+A manifest is a UTF-8 JSON array of case-sensitive paths. Use `/` between path components and include any dotfiles you ship. List empty directories with a trailing slash. For other directories, list their contents. Entry order and timestamps do not affect the result.
 
-ZipRoster reads the ZIP's central directory. A match establishes file membership. Reviewing the contents of those files, verifying checksums, and testing whether an installer works are separate checks.
+ZipRoster reads the ZIP's central directory. Changing a file's contents while keeping its name will still give a match.
 
 ### Exit codes
 
@@ -60,10 +60,10 @@ ZipRoster reads the ZIP's central directory. A match establishes file membership
 | 1 | The ZIP has extra or missing entries. |
 | 2 | An input could not be read or used. Examples include invalid JSON, duplicate names, links, and conflicting file and directory entries. |
 
-With `check --json`, the `status` field is `match`, `different`, or `error`. A completed comparison includes `expected_count`, `archive_count`, `unexpected`, and `missing`. Paths in the report use the names in the ZIP, including its wrapper. Input errors include a `message`. JSON goes to standard output.
+`check --json` writes one object to standard output. When `status` is `match` or `different`, the result includes `expected_count`, `archive_count`, `unexpected`, and `missing`. Reported paths include the ZIP's outer directory. When `status` is `error`, see `message`.
 
 ## Development
 
-Run `python -m unittest discover -s tests -v`. The CI workflow also creates a ZIP with `git archive` and checks it against this project's [release manifest](release-files.json). When changing the public file list, review that manifest in the same pull request. For a bug report, a small sample ZIP with made-up filenames and the command that produced the result will help reproduce it.
+Run `python -m unittest discover -s tests -v`. CI checks the ZIP produced by `git archive` against the [release manifest](release-files.json). Include manifest changes in the pull request that adds or removes files. To report a bug, include the command and a small ZIP that reproduces it. Made-up filenames are fine.
 
 Released under the [MIT License](LICENSE).

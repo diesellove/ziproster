@@ -2,6 +2,7 @@
   ".github/workflows/test.yml",
   ".gitignore",
   "LICENSE",
+  "MANIFEST.in",
   "README.md",
   "README.zh-CN.md",
   "examples/docs-files.json",
