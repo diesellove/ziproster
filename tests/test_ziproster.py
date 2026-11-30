@@ -111,6 +111,50 @@ class ZipRosterTests(unittest.TestCase):
         self.assertIn("sibling.txt", result.stderr)
         self.assertEqual(result.stdout, "")
 
+    def test_dot_prefixed_zip_checks_against_staging_paths(self):
+        archive = self.archive("./", "./LICENSE", "./docs/", "./docs/intro", "./cache/")
+        manifest = self.manifest(["LICENSE", "cache/", "docs/intro"])
+        self.assertEqual(
+            ziproster.snapshot(archive, ""), ["LICENSE", "cache/", "docs/intro"]
+        )
+        result = self.cli("check", archive, manifest, "--json")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+        wrapped = self.archive("./", "./v2/", "./v2/LICENSE", "./v2/cache/")
+        self.assertEqual(ziproster.snapshot(wrapped, "v2/"), ["LICENSE", "cache/"])
+        incomplete = self.archive("./", "./LICENSE", "./cache/")
+        result = self.cli("check", incomplete, manifest, "--json")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(json.loads(result.stdout)["missing"], ["docs/intro"])
+
+    def test_dot_prefix_keeps_path_and_duplicate_checks(self):
+        for names, message in (
+            (("./docs/./intro",), "relative path"),
+            (("././LICENSE",), "relative path"),
+            (("LICENSE", "./LICENSE"), "duplicate entry"),
+            (("docs", "./docs/"), "file and a directory"),
+        ):
+            with self.subTest(names=names), self.assertRaisesRegex(ValueError, message):
+                ziproster.read_zip(self.archive(*names))
+
+    def test_dot_root_marker_is_not_an_empty_release_directory(self):
+        archive = self.archive("./")
+        self.assertEqual(ziproster.snapshot(archive, ""), [])
+        self.assertEqual(
+            ziproster.check(archive, self.manifest([]), "v1/")["missing"], ["v1/"]
+        )
+
+        marker = zipfile.ZipInfo("./")
+        marker.create_system = 3
+        marker.external_attr = (stat.S_IFREG | 0o644) << 16
+        with self.assertRaisesRegex(ValueError, "directory metadata"):
+            ziproster.read_zip(self.archive(marker))
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message="Duplicate name")
+            duplicate = self.archive("./", "./")
+        with self.assertRaisesRegex(ValueError, "duplicate entry"):
+            ziproster.read_zip(duplicate)
+
     def test_repeated_snapshot_preserves_reviewed_file(self):
         archive = self.archive("extra.log")
         manifest = self.manifest(["README"])
@@ -137,21 +181,32 @@ class ZipRosterTests(unittest.TestCase):
         self.assertFalse(output.exists())
 
     def test_infozip_unicode_name_uses_the_header_checksum(self):
-        for original, expected in (
-            (b"resume.txt", "résumé.txt"),
-            (b"old.txt", "resume.txt"),
+        for header, checksum_name, label, expected in (
+            ("resume.txt", b"resume.txt", "résumé.txt", "résumé.txt"),
+            ("resume.txt", b"old.txt", "résumé.txt", "resume.txt"),
+            ("./resume.txt", b"./resume.txt", "./résumé.txt", "résumé.txt"),
         ):
-            with self.subTest(original=original):
-                member = zipfile.ZipInfo("resume.txt")
+            with self.subTest(header=header, checksum_name=checksum_name):
+                member = zipfile.ZipInfo(header)
                 data = (
-                    struct.pack("<BI", 1, binascii.crc32(original))
-                    + "résumé.txt".encode()
+                    struct.pack("<BI", 1, binascii.crc32(checksum_name))
+                    + label.encode()
                 )
                 member.extra = struct.pack("<HH", 0x7075, len(data)) + data
                 archive = self.archive(member)
                 self.assertEqual(ziproster.snapshot(archive, ""), [expected])
                 report = ziproster.check(archive, self.manifest([expected]), "")
                 self.assertEqual(report["status"], "match")
+
+    def test_unicode_path_cannot_change_a_root_marker_into_an_entry(self):
+        for header, label in (("./", "directory/"), ("directory/", "./")):
+            with self.subTest(header=header, label=label):
+                member = zipfile.ZipInfo(header)
+                checksum = binascii.crc32(header.encode())
+                data = struct.pack("<BI", 1, checksum) + label.encode()
+                member.extra = struct.pack("<HH", 0x7075, len(data)) + data
+                with self.assertRaisesRegex(ValueError, "root marker"):
+                    ziproster.read_zip(self.archive(member))
 
     def test_duplicate_members_are_input_errors(self):
         with warnings.catch_warnings():

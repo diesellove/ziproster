@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 from typing import Iterable, Iterator, Optional, Sequence
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 
 def validate_name(name: str) -> None:
@@ -113,13 +113,16 @@ def member_name(member: zipfile.ZipInfo) -> str:
             if label:
                 name = label
     if name != original:
-        validate_name(original)
+        if original == "./" or name == "./":
+            raise ValueError(f"conflicting ZIP root marker at {ascii(original)}")
+        validate_name(original.removeprefix("./"))
         if original.endswith("/") != name.endswith("/"):
             raise ValueError(f"conflicting ZIP directory names at {ascii(original)}")
     return name
 
 
 def zip_names(archive: zipfile.ZipFile) -> Iterator[str]:
+    seen_root_marker = False
     for member in archive.infolist():
         name = member_name(member)
         mode = (
@@ -138,7 +141,13 @@ def zip_names(archive: zipfile.ZipFile) -> Iterator[str]:
         has_slash = name.endswith("/")
         if (marked_directory and not has_slash) or (mode == stat.S_IFREG and has_slash):
             raise ValueError(f"inconsistent ZIP directory metadata at {ascii(name)}")
-        yield name
+        # A ZIP built with tar -C staging . can contain a root marker and ./ paths.
+        if name == "./":
+            if seen_root_marker:
+                raise ValueError("duplicate entry './'")
+            seen_root_marker = True
+        else:
+            yield name.removeprefix("./")
 
 
 def read_zip(path: Path) -> set[str]:
