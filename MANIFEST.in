@@ -1,6 +1,9 @@
 include README.zh-CN.md release-files.json
 include docs/trial.md docs/trial.zh-CN.md
 include examples/docs-files.json
+include examples/flamerobin/README.md examples/flamerobin/README.zh-CN.md
+include examples/flamerobin/inputs.json examples/flamerobin/recorded-results.json
+include examples/flamerobin/replay.py
 include examples/notepad-plus-plus/README.md examples/notepad-plus-plus/README.zh-CN.md
 include examples/notepad-plus-plus/inputs.json examples/notepad-plus-plus/recorded-results.json
 include examples/notepad-plus-plus/replay.py

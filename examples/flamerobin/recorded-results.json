@@ -1,0 +1,40 @@
+{
+  "official_comparison": {
+    "exit_code": 0,
+    "status": "match",
+    "expected_count": 272,
+    "archive_count": 272,
+    "unexpected": [],
+    "missing": []
+  },
+  "independent_path_check": "matched ZipRoster output",
+  "same_path_file_count": 272,
+  "same_path_changed_content_count": 3,
+  "same_path_changed_contents": [
+    "conf-defs/fr_settings.confdef",
+    "docs/fr_whatsnew.html",
+    "flamerobin.exe"
+  ],
+  "embedded_firebird_paths_found": [
+    "firebird.msg",
+    "plugins/chacha.dll",
+    "plugins/default_profiler.dll",
+    "plugins/engine13.dll",
+    "tzdata/ids.dat",
+    "tzdata/metaZones.res",
+    "tzdata/timezoneTypes.res",
+    "tzdata/windowsZones.res",
+    "tzdata/zoneinfo64.res"
+  ],
+  "simulated_omission": {
+    "note": "local ZIP copy with one entry deliberately removed",
+    "exit_code": 1,
+    "status": "different",
+    "expected_count": 272,
+    "archive_count": 271,
+    "unexpected": [],
+    "missing": [
+      "flamerobin-portable-26.11.10-x64/plugins/engine13.dll"
+    ]
+  }
+}

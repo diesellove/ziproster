@@ -1,0 +1,15 @@
+{
+  "tool": {
+    "url": "https://github.com/diesellove/ziproster/releases/download/v0.1.3/ziproster-0.1.3.zip",
+    "sha256": "70022320b825cc6a121c4786135a4d7582f01308a469f23568e406aa4872e2ea"
+  },
+  "previous": {
+    "url": "https://github.com/mariuz/flamerobin/releases/download/v26.11.9/flamerobin-portable-26.11.9-x64.zip",
+    "sha256": "40d2399c9b79549ddedc8d9de1296715e218a8d128cfbb02646025798f40b5dd"
+  },
+  "candidate": {
+    "url": "https://github.com/mariuz/flamerobin/releases/download/v26.11.10/flamerobin-portable-26.11.10-x64.zip",
+    "sha256": "aa0734e11dadd5474c4292af10228f1b814787c54f10505f77fa840bb9854593"
+  },
+  "omit_in_local_copy": "plugins/engine13.dll"
+}

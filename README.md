@@ -28,7 +28,8 @@ python -m zipfile -c demo.zip README.md LICENSE
 python ziproster.py check demo.zip examples/docs-files.json
 ```
 
-For a real release example, we checked which files could overwrite settings during a Notepad++ portable upgrade. You can reproduce the six comparisons with one command. [Notepad++ portable ZIP case study](examples/notepad-plus-plus/README.md)
+- We checked which files could overwrite settings during an upgrade. [Notepad++ case](examples/notepad-plus-plus/README.md)
+- We compared adjacent releases and tested a missing Firebird DLL in a local copy. [FlameRobin case](examples/flamerobin/README.md)
 
 If you ship a Windows ZIP, try ZipRoster on your next candidate and tell us whether the result helped you. [Trial guide and feedback](docs/trial.md)
 
